@@ -1,20 +1,176 @@
 
+x-valkey-node: &valkey-node
+  image: valkey/valkey:8.1
+  command:
+    - valkey-server
+    - /usr/local/etc/valkey/valkey.conf
+  volumes:
+    - ./valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
+  healthcheck:
+    test: ["CMD", "valkey-cli", "-h", "127.0.0.1", "-p", "6379", "ping"]
+    interval: 2s
+    timeout: 2s
+    retries: 30
+  restart: unless-stopped
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  environment:
+    VALKEY_MODE: cluster
+    VALKEY_CLUSTER_NODES: valkey-1:6379,valkey-2:6379,valkey-3:6379,valkey-4:6379,valkey-5:6379,valkey-6:6379
+  depends_on:
+    valkey-cluster-init:
+      condition: service_completed_successfully
+  restart: unless-stopped
 
 services:
-  # container with valkey db
-  valkey-db:
-    image: valkey/valkey:latest
-    container_name: valkey_server
+  valkey-1:
+    <<: *valkey-node
+    hostname: valkey-1
     ports:
-      - "6379:6379" # share the db port for outside the container
+      - "7001:6379"
+    command:
+      - valkey-server
+      - /usr/local/etc/valkey/valkey.conf
+      - --cluster-announce-hostname
+      - valkey-1
+    volumes:
+      - ./valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - valkey-1-data:/data
 
-  # 2. Kontener z serwerem HTTP (App 1)
-  app:
-    build:
-      context: ..                      # looking for app.py and requirements in .. directory
-      dockerfile: docker/Dockerfile  # where to look for Dockerfile
-    container_name: app_serv
+  valkey-2:
+    <<: *valkey-node
+    hostname: valkey-2
     ports:
-      - "8000:8000" # port for http requests
+      - "7002:6379"
+    command:
+      - valkey-server
+      - /usr/local/etc/valkey/valkey.conf
+      - --cluster-announce-hostname
+      - valkey-2
+    volumes:
+      - ./valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - valkey-2-data:/data
+
+  valkey-3:
+    <<: *valkey-node
+    hostname: valkey-3
+    ports:
+      - "7003:6379"
+    command:
+      - valkey-server
+      - /usr/local/etc/valkey/valkey.conf
+      - --cluster-announce-hostname
+      - valkey-3
+    volumes:
+      - ./valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - valkey-3-data:/data
+
+  valkey-4:
+    <<: *valkey-node
+    hostname: valkey-4
+    ports:
+      - "7004:6379"
+    command:
+      - valkey-server
+      - /usr/local/etc/valkey/valkey.conf
+      - --cluster-announce-hostname
+      - valkey-4
+    volumes:
+      - ./valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - valkey-4-data:/data
+
+  valkey-5:
+    <<: *valkey-node
+    hostname: valkey-5
+    ports:
+      - "7005:6379"
+    command:
+      - valkey-server
+      - /usr/local/etc/valkey/valkey.conf
+      - --cluster-announce-hostname
+      - valkey-5
+    volumes:
+      - ./valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - valkey-5-data:/data
+
+  valkey-6:
+    <<: *valkey-node
+    hostname: valkey-6
+    ports:
+      - "7006:6379"
+    command:
+      - valkey-server
+      - /usr/local/etc/valkey/valkey.conf
+      - --cluster-announce-hostname
+      - valkey-6
+    volumes:
+      - ./valkey.conf:/usr/local/etc/valkey/valkey.conf:ro
+      - valkey-6-data:/data
+
+  valkey-cluster-init:
+    image: valkey/valkey:8.1
     depends_on:
-      - valkey-db   # app will wait for db to be ready
+      valkey-1:
+        condition: service_healthy
+      valkey-2:
+        condition: service_healthy
+      valkey-3:
+        condition: service_healthy
+      valkey-4:
+        condition: service_healthy
+      valkey-5:
+        condition: service_healthy
+      valkey-6:
+        condition: service_healthy
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        set -eu
+        if valkey-cli -h valkey-1 -p 6379 cluster info | tr -d '\r' | grep -q '^cluster_state:ok$$'; then
+          echo "Valkey cluster is already initialized."
+          exit 0
+        fi
+        echo "Creating a 3-primary, 3-replica Valkey cluster..."
+        yes yes | valkey-cli --cluster create \
+          valkey-1:6379 valkey-2:6379 valkey-3:6379 \
+          valkey-4:6379 valkey-5:6379 valkey-6:6379 \
+          --cluster-replicas 1
+        for attempt in $(seq 1 30); do
+          if valkey-cli -h valkey-1 -p 6379 cluster info \
+            | tr -d '\r' | grep -q '^cluster_state:ok$$'; then
+            echo "Valkey cluster is ready."
+            exit 0
+          fi
+          echo "Waiting for cluster_state:ok ($$attempt/30)..."
+          sleep 2
+        done
+        echo "Valkey cluster did not become ready in time." >&2
+        exit 1
+    restart: "no"
+
+  app:
+    <<: *app
+    ports:
+      - "8000:8000"
+
+  app-2:
+    <<: *app
+    ports:
+      - "8001:8000"
+
+  app-3:
+    <<: *app
+    ports:
+      - "8002:8000"
+
+volumes:
+  valkey-1-data:
+  valkey-2-data:
+  valkey-3-data:
+  valkey-4-data:
+  valkey-5-data:
+  valkey-6-data:

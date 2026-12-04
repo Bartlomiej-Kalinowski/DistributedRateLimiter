@@ -1,18 +1,21 @@
-import os
 import time
 import uuid
 
 from fastapi import HTTPException
-from valkey import Valkey
 
 from config import MAX_REQUESTS, TIME_WINDOW
+from rate_limit_keys import (
+    client_keys,
+    fixed_window_key,
+    naive_window_key,
+    sliding_window_key,
+)
+from valkey_connection import create_valkey_client
 
 
 class RateLimiterService:
     def __init__(self):
-        host = os.getenv("VALKEY_HOST", "localhost")
-        port = int(os.getenv("VALKEY_PORT", 6379))  # fixed port, to be changed in the future
-        self.db = Valkey(host=host, port=port, db=0, decode_responses=True)
+        self.db = create_valkey_client()
         self._increment_script = self.db.register_script(
             """
             local key = KEYS[1]
@@ -72,11 +75,12 @@ class RateLimiterService:
         )
 
     def reset_client(self, client_id: str) -> dict:
-        self.db.delete(client_id, f"fixed-window:{client_id}", f"naive:{client_id}")
+        for key in client_keys(client_id):
+            self.db.delete(key)
         return {"message": "Zresetowano", "client_id": client_id, "requests_numb": 0}
 
     def increment_naive_client(self, client_id: str) -> dict:
-        key = f"naive:{client_id}"
+        key = naive_window_key(client_id)
         raw = self.db.get(key)
         current_requests = int(raw) if raw is not None else 0
 
@@ -103,7 +107,7 @@ class RateLimiterService:
         now = time.time()
         req_id = f"{time.time_ns()}:{uuid.uuid4()}"
         allowed, requests_count = self._increment_script(
-            keys=[client_id],
+            keys=[sliding_window_key(client_id)],
             args=[now, TIME_WINDOW, MAX_REQUESTS, req_id],
         )
 
@@ -121,7 +125,7 @@ class RateLimiterService:
 
     def increment_fixed_window_client(self, client_id: str) -> dict:
         allowed, requests_count, ttl = self._fixed_window_script(
-            keys=[f"fixed-window:{client_id}"],
+            keys=[fixed_window_key(client_id)],
             args=[TIME_WINDOW, MAX_REQUESTS],
         )
 
@@ -141,7 +145,7 @@ class RateLimiterService:
     def get_client_status(self, client_id: str) -> dict:
         now = time.time()
         count, ttl = self._status_script(
-            keys=[client_id],
+            keys=[sliding_window_key(client_id)],
             args=[now, TIME_WINDOW],
         )
 
