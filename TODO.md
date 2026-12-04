@@ -5,7 +5,8 @@
 
 [x] Licznik przesuwnego okna (sliding-window): Wykorzystanie posortowanych zbiorów (sorted sets) w Valkey.
 
-[x] Globalne reguły ograniczania: Wymuszanie limitu (np. 100 żądań / 60s) współdzielonego przez wszystkie serwery.
+[x] Globalne reguły odocker compose -f docker/docker-compose.yml up -d --build
+py test_cluster.py --failovergraniczania: Wymuszanie limitu (np. 100 żądań / 60s) współdzielonego przez wszystkie serwery.
 
 [x] Decyzje atomowe: Użycie operacji atomowych Valkey, transakcji lub skryptów Lua.
 
@@ -25,7 +26,7 @@
 
 [ ] Test awarii węzła (Node failure): Zatrzymać węzeł Valkey z licznikiem, zmierzyć czas przywracania i obsługę żądań.
 
-[ ] Zachowanie przy niedostępności (fail-open/closed): Udokumentować i przetestować przepuszczanie (open) lub blokowanie (closed) żądań przy awarii.
+[x] Zachowanie przy niedostępności (fail-open/closed): Udokumentować i przetestować przepuszczanie (open) lub blokowanie (closed) żądań przy awarii.
 
 [ ] Test współbieżności i atomowości: Setki jednoczesnych żądań – porównanie implementacji naiwnej z atomową.
 
@@ -37,7 +38,7 @@
 
 [ ] Test skalowania: Porównanie 1 instancji Valkey z klastrem przy rosnącym ruchu i liczbie klientów.
 
-[ ] Detekcja nadużyć (Abuse detection): Oznaczanie/rejestrowanie w logach klientów powtarzających naruszenia limitów.
+[x] Detekcja nadużyć (Abuse detection): Oznaczanie/rejestrowanie w logach klientów powtarzających naruszenia limitów.
 
 [ ] Zarejestrowanie głównych metryk: Przepustowość, opóźnienie decyzji, dokładność limitów, liczba błędów, recovery time.
 
@@ -62,6 +63,6 @@
 
 [ ] Konto chmurowe: Założyć darmowe konto na Azure, IBM lub Amazon dla projektu.
 
-[ ] Debugging i Logowanie: Logi ze sterowanym poziomem (np. log4j) i zachowany ślad wykonania od początku projektu.
+[x] Debugging i Logowanie: Logi ze sterowanym poziomem (np. log4j) i zachowany ślad wykonania od początku projektu.
 
-[ ] Nieblokujące/asynchroniczne I/O: Zweryfikować wywołania klienta Valkey w FastAPI; użyć klienta async lub bezpiecznej puli wątków dla obciążenia.
+[x] Nieblokujące/asynchroniczne I/O: Zweryfikować wywołania klienta Valkey w FastAPI; użyć klienta async lub bezpiecznej puli wątków dla obciążenia.

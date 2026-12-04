@@ -78,13 +78,15 @@ class RateLimitKeysTest(unittest.TestCase):
                 "rate:{client:A}:sliding",
                 "rate:{client:A}:fixed",
                 "rate:{client:A}:naive",
+                "rate:{client:A}:abuse",
+                "rate:{client:A}:banned",
             ),
         )
 
     def test_all_modes_share_the_same_hash_tag(self) -> None:
         tags = [key.partition("{")[2].partition("}")[0] for key in client_keys("A")]
 
-        self.assertEqual(tags, ["A", "A", "A"])
+        self.assertEqual(tags, ["A", "A", "A", "A", "A"])
 
 
 if __name__ == "__main__":

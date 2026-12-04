@@ -13,13 +13,22 @@ x-valkey-node: &valkey-node
     retries: 30
   restart: unless-stopped
 
+x-app-environment: &app-environment
+  VALKEY_MODE: cluster
+  VALKEY_CLUSTER_NODES: valkey-1:6379,valkey-2:6379,valkey-3:6379,valkey-4:6379,valkey-5:6379,valkey-6:6379
+  FAILURE_MODE: closed
+  LOG_LEVEL: INFO
+  ABUSE_THRESHOLD: "10"
+  ABUSE_WINDOW: "60"
+
 x-app: &app
   build:
     context: ..
     dockerfile: docker/Dockerfile
   environment:
-    VALKEY_MODE: cluster
-    VALKEY_CLUSTER_NODES: valkey-1:6379,valkey-2:6379,valkey-3:6379,valkey-4:6379,valkey-5:6379,valkey-6:6379
+    <<: *app-environment
+  volumes:
+    - ../logs:/app/logs
   depends_on:
     valkey-cluster-init:
       condition: service_completed_successfully
@@ -154,16 +163,25 @@ services:
 
   app:
     <<: *app
+    environment:
+      <<: *app-environment
+      LOG_FILE: /app/logs/app.log
     ports:
       - "8000:8000"
 
   app-2:
     <<: *app
+    environment:
+      <<: *app-environment
+      LOG_FILE: /app/logs/app-2.log
     ports:
       - "8001:8000"
 
   app-3:
     <<: *app
+    environment:
+      <<: *app-environment
+      LOG_FILE: /app/logs/app-3.log
     ports:
       - "8002:8000"
 

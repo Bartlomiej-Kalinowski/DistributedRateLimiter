@@ -7,6 +7,7 @@ from valkey import Valkey
 from valkey.cluster import ClusterNode, ValkeyCluster
 from valkey.exceptions import ValkeyError
 
+from app_settings import AppSettings
 
 def parse_cluster_nodes(value: str) -> list[tuple[str, int]]:
     if not value.strip():
@@ -42,6 +43,7 @@ def parse_cluster_nodes(value: str) -> list[tuple[str, int]]:
 
 def _connect_cluster(
     nodes: Sequence[tuple[str, int]],
+    settings: AppSettings,
 ) -> ValkeyCluster:
     startup_nodes = [ClusterNode(host=host, port=port) for host, port in nodes]
     try:
@@ -49,8 +51,8 @@ def _connect_cluster(
             startup_nodes=startup_nodes,
             decode_responses=True,
             require_full_coverage=True,
-            socket_connect_timeout=2,
-            socket_timeout=2,
+            socket_connect_timeout=settings.valkey_connect_timeout,
+            socket_timeout=settings.valkey_socket_timeout,
         )
         client.ping()
         return client
@@ -61,11 +63,11 @@ def _connect_cluster(
         ) from exc
 
 
-def create_valkey_client() -> Valkey | ValkeyCluster:
+def create_valkey_client(settings: AppSettings) -> Valkey | ValkeyCluster:
     mode = os.getenv("VALKEY_MODE", "standalone").strip().lower()
     if mode == "cluster":
         nodes = parse_cluster_nodes(os.getenv("VALKEY_CLUSTER_NODES", ""))
-        return _connect_cluster(nodes)
+        return _connect_cluster(nodes, settings)
 
     if mode != "standalone":
         raise ValueError("VALKEY_MODE must be either 'standalone' or 'cluster'.")
@@ -77,4 +79,11 @@ def create_valkey_client() -> Valkey | ValkeyCluster:
     except ValueError as exc:
         raise ValueError("VALKEY_PORT must be an integer.") from exc
 
-    return Valkey(host=host, port=port, db=0, decode_responses=True)
+    return Valkey(
+        host=host,
+        port=port,
+        db=0,
+        decode_responses=True,
+        socket_connect_timeout=settings.valkey_connect_timeout,
+        socket_timeout=settings.valkey_socket_timeout,
+    )

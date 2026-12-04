@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 from collections.abc import Sequence
+from pathlib import Path
 import re
 import subprocess
 import sys
@@ -212,6 +213,69 @@ def verify_shared_limit() -> None:
         ).raise_for_status()
 
 
+def verify_abuse_detection() -> None:
+    client_id = f"cluster-abuse-{uuid.uuid4()}"
+    encoded_client_id = quote(client_id, safe="")
+    try:
+        requests.post(
+            f"{APP_URLS[0]}/client/{encoded_client_id}", timeout=5
+        ).raise_for_status()
+
+        for request_number in range(MAX_REQUESTS):
+            response = requests.post(
+                f"{APP_URLS[request_number % len(APP_URLS)]}"
+                f"/client/{encoded_client_id}/increment",
+                timeout=5,
+            )
+            if response.status_code != 200:
+                raise AssertionError(
+                    "Client reached the limit too early during abuse verification: "
+                    f"request={request_number + 1}, status={response.status_code}."
+                )
+
+        for blocked_request in range(10):
+            response = requests.post(
+                f"{APP_URLS[blocked_request % len(APP_URLS)]}"
+                f"/client/{encoded_client_id}/increment",
+                timeout=5,
+            )
+            if response.status_code != 429:
+                raise AssertionError(
+                    "Expected HTTP 429 before the abuse ban was active: "
+                    f"blocked_request={blocked_request + 1}, "
+                    f"status={response.status_code}."
+                )
+
+        banned = requests.post(
+            f"{APP_URLS[-1]}/client/{encoded_client_id}/increment", timeout=5
+        )
+        if banned.status_code != 403:
+            raise AssertionError(
+                f"Expected HTTP 403 after the abuse threshold; got {banned.status_code}."
+            )
+        retry_after = int(banned.headers.get("Retry-After", "0"))
+        if not 1 <= retry_after <= 60:
+            raise AssertionError(f"Invalid abuse ban Retry-After value: {retry_after}.")
+
+        log_contents = "".join(
+            path.read_text(encoding="utf-8")
+            for path in Path("logs").glob("app*.log")
+            if path.exists()
+        )
+        if '"event": "ABUSE_DETECTED"' not in log_contents:
+            raise AssertionError("ABUSE_DETECTED was not written to an application log.")
+
+        print(
+            "Abuse detection verified: 10 blocked requests created a ban, "
+            f"next request returned 403, Retry-After={retry_after}s, "
+            "and ABUSE_DETECTED was logged."
+        )
+    finally:
+        requests.post(
+            f"{APP_URLS[-1]}/client/{encoded_client_id}", timeout=5
+        ).raise_for_status()
+
+
 def owner_service_for_slot(nodes: Sequence[dict[str, object]], slot: int) -> str:
     for node in nodes:
         if "master" not in node["flags"]:
@@ -311,6 +375,7 @@ def main() -> int:
         verify_topology()
         wait_for_apps()
         verify_shared_limit()
+        verify_abuse_detection()
         if args.failover:
             verify_primary_failover()
         return 0
