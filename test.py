@@ -9,6 +9,7 @@ from valkey import Valkey
 
 from app_server import UvicornServerThread
 from config import MAX_REQUESTS, TIME_WINDOW
+from rate_limit_keys import naive_window_key
 
 HOST = "127.0.0.1"
 N_SERVERS = 5
@@ -175,7 +176,7 @@ def run_naive_test(base_urls: list[str]) -> None:
     host = os.getenv("VALKEY_HOST", "localhost")
     port = int(os.getenv("VALKEY_PORT", 6379))
     db = Valkey(host=host, port=port, db=0, decode_responses=True)
-    final_counter = db.get(f"naive:{client_id}")
+    final_counter = db.get(naive_window_key(client_id))
     print(f"Final naive Valkey counter: {final_counter}")
 
 
