@@ -12,13 +12,13 @@
 [x] Implementacja naiwna (nieatomowa): Sekwencja np. GET, inkrementacja, SET w celach porównawczych.
 
 2. Rozproszona infrastruktura Valkey
-[ ] Wdrożenie klastra Valkey: Partycjonowanie i replikacja: min. 3 węzły primary i 3 repliki. Nie używać samego Sentinela.
+[X] Wdrożenie klastra Valkey: Partycjonowanie i replikacja: min. 3 węzły primary i 3 repliki. Nie używać samego Sentinela.
 
-[ ] Badanie Hash Slots i kluczy: Wskazać, gdzie trafiają klucze (rate:client:A, B, C) i opisać wpływ na lokalność danych.
+[x] Badanie Hash Slots i kluczy: Wskazać, gdzie trafiają klucze (rate:client:A, B, C) i opisać wpływ na lokalność danych.
 
-[ ] Zastosowanie Hash Tags: Zastosować (np. rate:{client_id}:window) dla operacji wielokluczowych lub udokumentować ich brak.
+[x] Zastosowanie Hash Tags: Zastosować (np. rate:{client_id}:window) dla operacji wielokluczowych lub udokumentować ich brak.
 
-[ ] Instrukcja odtworzenia środowiska: Jasne kroki uruchomienia klastra i weryfikacji jego stanu.
+[x] Instrukcja odtworzenia środowiska: Jasne kroki uruchomienia klastra i weryfikacji jego stanu.
 
 3. Eksperymenty i testy
 [ ] [DO WERYFIKACJI] Test żądań współbieżnych: Potwierdzenie ścisłego egzekwowania globalnego limitu z wielu instancji aplikacji.
