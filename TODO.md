@@ -5,8 +5,7 @@
 
 [x] Licznik przesuwnego okna (sliding-window): Wykorzystanie posortowanych zbiorów (sorted sets) w Valkey.
 
-[x] Globalne reguły odocker compose -f docker/docker-compose.yml up -d --build
-py test_cluster.py --failovergraniczania: Wymuszanie limitu (np. 100 żądań / 60s) współdzielonego przez wszystkie serwery.
+[x] Globalne reguły ograniczania: Wymuszanie limitu (np. 100 żądań / 60s) współdzielonego przez wszystkie serwery.
 
 [x] Decyzje atomowe: Użycie operacji atomowych Valkey, transakcji lub skryptów Lua.
 
@@ -22,25 +21,25 @@ py test_cluster.py --failovergraniczania: Wymuszanie limitu (np. 100 żądań / 
 [x] Instrukcja odtworzenia środowiska: Jasne kroki uruchomienia klastra i weryfikacji jego stanu.
 
 3. Eksperymenty i testy
-[ ] [DO WERYFIKACJI] Test żądań współbieżnych: Potwierdzenie ścisłego egzekwowania globalnego limitu z wielu instancji aplikacji.
+[x] [DO WERYFIKACJI] Test żądań współbieżnych: Potwierdzenie ścisłego egzekwowania globalnego limitu z wielu instancji aplikacji.
 
-[ ] Test awarii węzła (Node failure): Zatrzymać węzeł Valkey z licznikiem, zmierzyć czas przywracania i obsługę żądań.
+[x] Test awarii węzła (Node failure): Zatrzymać węzeł Valkey z licznikiem, zmierzyć czas przywracania i obsługę żądań.
 
 [x] Zachowanie przy niedostępności (fail-open/closed): Udokumentować i przetestować przepuszczanie (open) lub blokowanie (closed) żądań przy awarii.
 
-[ ] Test współbieżności i atomowości: Setki jednoczesnych żądań – porównanie implementacji naiwnej z atomową.
+[x] Test współbieżności i atomowości: Setki jednoczesnych żądań – porównanie implementacji naiwnej z atomową.
 
-[ ] Test wolnych/przeciążonych komponentów: Kontrolowane opóźnienie Valkey/App – pomiar timeoutów, opóźnień i nieudanych żądań.
+[x] Test wolnych/przeciążonych komponentów: Kontrolowane opóźnienie Valkey/App – pomiar timeoutów, opóźnień i nieudanych żądań.
 
-[ ] Test replikacji (Replication failure): Zabić węzeł primary tuż po aktualizacji stanu. Sprawdzić, czy najnowszy stan jest widoczny.
+[x] Test replikacji (Replication failure): Zabić węzeł primary tuż po aktualizacji stanu. Sprawdzić, czy najnowszy stan jest widoczny.
 
-[ ] Test podziału sieci (Network partition): Tymczasowo odłączyć węzeł Valkey. Zbadać dostępność i spójność po wznowieniu.
+[x] Test podziału sieci (Network partition): Tymczasowo odłączyć węzeł Valkey. Zbadać dostępność i spójność po wznowieniu.
 
-[ ] Test skalowania: Porównanie 1 instancji Valkey z klastrem przy rosnącym ruchu i liczbie klientów.
+[x] Test skalowania: Porównanie 1 instancji Valkey z klastrem przy rosnącym ruchu i liczbie klientów.
 
 [x] Detekcja nadużyć (Abuse detection): Oznaczanie/rejestrowanie w logach klientów powtarzających naruszenia limitów.
 
-[ ] Zarejestrowanie głównych metryk: Przepustowość, opóźnienie decyzji, dokładność limitów, liczba błędów, recovery time.
+[x] Zarejestrowanie głównych metryk: Przepustowość, opóźnienie decyzji, dokładność limitów, liczba błędów, recovery time.
 
 4. Końcowe rezultaty i dokumentacja
 [ ] Przygotowanie kodu źródłowego: Kod musi być skomentowany, przetestowany i odporny na natychmiastowe crashe.

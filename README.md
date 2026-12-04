@@ -89,6 +89,88 @@ docker compose -f docker/docker-compose.yml up -d --build --remove-orphans
 
 ---
 
+## Standalone Topology and Experiments
+
+The repository includes a separate one-node profile for repeatable comparisons:
+
+```powershell
+# Stop the cluster first because both profiles use host ports 8000-8002.
+docker compose -f docker/docker-compose.yml down -t 1
+
+# Start one Valkey node and the same three application instances.
+docker compose -f docker/docker-compose.standalone.yml up -d --build
+docker compose -f docker/docker-compose.standalone.yml ps -a
+```
+
+The standalone Valkey endpoint is exposed at `localhost:6390`. Applications still use
+`valkey-standalone:6379` inside Docker and remain available at ports 8000-8002.
+
+Return to the cluster profile:
+
+```powershell
+docker compose -f docker/docker-compose.standalone.yml down -t 1
+docker compose -f docker/docker-compose.yml up -d
+```
+
+### Unified benchmark harness
+
+Run all five required experiments:
+
+```powershell
+py benchmarks/run_experiments.py
+```
+
+Quick defaults use 200 simultaneous requests for the concurrency comparison, 30
+overload/partition requests, 25 and 75 requests per second, and 20 and 60 unique
+clients for scaling. Select one experiment with:
+
+```powershell
+py benchmarks/run_experiments.py --experiment concurrency
+py benchmarks/run_experiments.py --experiment replication
+py benchmarks/run_experiments.py --experiment slow
+py benchmarks/run_experiments.py --experiment partition
+py benchmarks/run_experiments.py --experiment scaling
+```
+
+Useful workload overrides:
+
+```powershell
+py benchmarks/run_experiments.py `
+  --experiment concurrency `
+  --requests 500 `
+  --concurrency 500
+
+py benchmarks/run_experiments.py `
+  --experiment scaling `
+  --scaling-rps 25,100,250 `
+  --scaling-clients 20,100,500
+```
+
+The harness writes a timestamped directory under `benchmarks/results/` containing:
+
+- `results.csv` — one tabular row per topology/scenario/sample.
+- `results.json` — the same rows plus the active benchmark configuration.
+
+Both files include throughput, request latency mean/p50/p95/p99/max, HTTP and transport
+errors, degraded fail-open responses, expected/actual accepted counts, incorrect
+admissions, state preservation, and recovery time.
+
+The slow experiment injects command delay with Valkey `CLIENT PAUSE` and temporarily
+recreates the applications in `FAILURE_MODE=closed` and `FAILURE_MODE=open`. The
+partition and replication experiments stop or disconnect real Valkey containers.
+Cleanup is performed in `finally` blocks, and the harness restores the cluster topology
+at the end.
+
+To keep a custom output directory:
+
+```powershell
+py benchmarks/run_experiments.py `
+  --experiment all `
+  --output benchmarks/results/my-run
+```
+
+---
+
 ## Key Features
 
 ### Rate Limiting & Abuse Bans
