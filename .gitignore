@@ -20,3 +20,4 @@ Thumbs.db
 
 # Runtime logs
 logs/
+benchmarks/results/
