@@ -143,6 +143,21 @@ services:
           echo "Valkey cluster is already initialized."
           exit 0
         fi
+        known_nodes=$$(valkey-cli -h valkey-1 -p 6379 cluster info \
+          | tr -d '\r' | awk -F: '/^cluster_known_nodes:/ {print $$2}')
+        if [ "$${known_nodes:-0}" -gt 1 ]; then
+          echo "Waiting for the existing Valkey cluster to reconverge..."
+          for attempt in $(seq 1 30); do
+            if valkey-cli -h valkey-1 -p 6379 cluster info \
+              | tr -d '\r' | grep -q '^cluster_state:ok$$'; then
+              echo "Existing Valkey cluster is ready."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Existing Valkey cluster did not reconverge in time." >&2
+          exit 1
+        fi
         echo "Creating a 3-primary, 3-replica Valkey cluster..."
         yes yes | valkey-cli --cluster create \
           valkey-1:6379 valkey-2:6379 valkey-3:6379 \
