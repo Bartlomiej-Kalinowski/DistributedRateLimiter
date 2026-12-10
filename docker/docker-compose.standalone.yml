@@ -1,0 +1,90 @@
+x-app: &app
+  build:
+    context: ..
+    dockerfile: docker/Dockerfile
+  environment:
+    VALKEY_MODE: standalone
+    VALKEY_HOST: valkey-standalone
+    VALKEY_PORT: "6379"
+    FAILURE_MODE: ${FAILURE_MODE:-closed}
+    LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    ABUSE_THRESHOLD: "10"
+    ABUSE_WINDOW: "60"
+    VALKEY_CONNECT_TIMEOUT: ${VALKEY_CONNECT_TIMEOUT:-2}
+    VALKEY_SOCKET_TIMEOUT: ${VALKEY_SOCKET_TIMEOUT:-2}
+  volumes:
+    - ../logs:/app/logs
+  depends_on:
+    valkey-standalone:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  valkey-standalone:
+    image: valkey/valkey:8.1
+    hostname: valkey-standalone
+    command:
+      - valkey-server
+      - --appendonly
+      - "yes"
+    ports:
+      - "6390:6379"
+    volumes:
+      - standalone-data:/data
+    healthcheck:
+      test: ["CMD", "valkey-cli", "-h", "127.0.0.1", "-p", "6379", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    <<: *app
+    environment:
+      VALKEY_MODE: standalone
+      VALKEY_HOST: valkey-standalone
+      VALKEY_PORT: "6379"
+      FAILURE_MODE: ${FAILURE_MODE:-closed}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ABUSE_THRESHOLD: "10"
+      ABUSE_WINDOW: "60"
+      VALKEY_CONNECT_TIMEOUT: ${VALKEY_CONNECT_TIMEOUT:-2}
+      VALKEY_SOCKET_TIMEOUT: ${VALKEY_SOCKET_TIMEOUT:-2}
+      LOG_FILE: /app/logs/standalone-app.log
+    ports:
+      - "8000:8000"
+
+  app-2:
+    <<: *app
+    environment:
+      VALKEY_MODE: standalone
+      VALKEY_HOST: valkey-standalone
+      VALKEY_PORT: "6379"
+      FAILURE_MODE: ${FAILURE_MODE:-closed}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ABUSE_THRESHOLD: "10"
+      ABUSE_WINDOW: "60"
+      VALKEY_CONNECT_TIMEOUT: ${VALKEY_CONNECT_TIMEOUT:-2}
+      VALKEY_SOCKET_TIMEOUT: ${VALKEY_SOCKET_TIMEOUT:-2}
+      LOG_FILE: /app/logs/standalone-app-2.log
+    ports:
+      - "8001:8000"
+
+  app-3:
+    <<: *app
+    environment:
+      VALKEY_MODE: standalone
+      VALKEY_HOST: valkey-standalone
+      VALKEY_PORT: "6379"
+      FAILURE_MODE: ${FAILURE_MODE:-closed}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      ABUSE_THRESHOLD: "10"
+      ABUSE_WINDOW: "60"
+      VALKEY_CONNECT_TIMEOUT: ${VALKEY_CONNECT_TIMEOUT:-2}
+      VALKEY_SOCKET_TIMEOUT: ${VALKEY_SOCKET_TIMEOUT:-2}
+      LOG_FILE: /app/logs/standalone-app-3.log
+    ports:
+      - "8002:8000"
+
+volumes:
+  standalone-data:

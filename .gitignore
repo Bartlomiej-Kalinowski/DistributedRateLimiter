@@ -17,3 +17,7 @@ env/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Runtime logs
+logs/
+benchmarks/results/
